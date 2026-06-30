@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biblioteca de Poemas - Creador de Antologías</title>
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Firebase Compat SDK (para sincronización online) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="logo-container" id="btn-header-logo" style="cursor: pointer;">
+        <span class="logo-icon">📖</span>
+        <span class="logo-text">VersoCompartido</span>
+      </div>
+      <div class="header-actions">
+        <span id="sync-status-badge" class="status-badge local">
+          <span class="dot"></span>
+          <span class="status-text">Modo Local</span>
+        </span>
+        <button id="btn-open-settings" class="btn" title="Configuración de Sincronización e IA">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Ajustes
+        </button>
+      </div>
+    </header>
+
+    <!-- INTERFACE 1: LIBRARY (Biblioteca de Libros) -->
+    <main id="section-library" class="app-section active">
+      <div class="library-hero">
+        <h1>Tu Biblioteca de Poemas</h1>
+        <p>Crea libros personales o conéctate en tiempo real para escribir poemas con autores de todo el mundo.</p>
+      </div>
+
+      <div class="library-controls">
+        <button id="btn-add-shared-book" class="btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Agregar libro compartido
+        </button>
+        <button id="btn-create-book" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Crear libro
+        </button>
+      </div>
+
+      <div class="books-grid" id="books-grid">
+        <!-- Book Cards will be dynamically inserted here -->
+        <div class="book-card add-book" id="card-add-book-trigger">
+          <div class="book-card-cover-wrapper">
+            <span class="plus-icon">+</span>
+          </div>
+          <div class="book-card-title">Nuevo Libro</div>
+          <div class="book-card-author">Crear desde cero</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- INTERFACE 2: BOOK MANAGEMENT (Gestión de Libro) -->
+    <section id="section-manage-book" class="app-section">
+      <div class="manage-header">
+        <a id="btn-back-to-library" class="back-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver a la Biblioteca
+        </a>
+      </div>
+
+      <div class="manage-layout">
+        <!-- Left Side: Add Poem -->
+        <div class="manage-left-panel">
+          <button id="btn-add-poem-trigger" class="btn-arch">
+            <span class="plus-icon">+</span>
+            <span class="btn-text">agregar poema</span>
+          </button>
+        </div>
+
+        <!-- Center Side: Book Cover -->
+        <div class="manage-center-panel">
+          <div class="closed-book-shelf">
+            <div class="closed-book-element" id="btn-read-book-trigger">
+              <img id="manage-book-cover" class="closed-book-cover" src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=387&auto=format&fit=crop" alt="Portada del libro">
+            </div>
+            <div class="book-shelf-shadow"></div>
+          </div>
+          <div class="click-to-read">Hacer clic para abrir libro</div>
+        </div>
+
+        <!-- Right Side: Settings & Share -->
+        <div class="manage-right-panel">
+          <!-- Change Title -->
+          <div class="options-group">
+            <span class="options-group-title">Título del Libro</span>
+            <input type="text" id="input-edit-book-title" class="form-input" placeholder="Ingresa el título...">
+            <button id="btn-save-book-title" class="btn btn-primary">Cambiar título</button>
+          </div>
+
+          <!-- Change Cover -->
+          <div class="options-group">
+            <span class="options-group-title">Portada del Libro</span>
+            <input type="text" id="input-edit-book-cover-prompt" class="form-input" placeholder="Ej: un bosque místico de noche">
+            <button id="btn-generate-cover-ia" class="btn">Generar portada con IA</button>
+            <div style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin: 5px 0;">ó</div>
+            <input type="file" id="input-edit-book-cover-file" style="display: none;" accept="image/*">
+            <button id="btn-upload-cover-trigger" class="btn" style="width: 100%;">Subir desde dispositivo</button>
+          </div>
+
+          <!-- Share book -->
+          <div class="options-group" id="group-share-book">
+            <span class="options-group-title">Compartir Libro</span>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 5px;">Comparte este código para que otros puedan leer y escribir en este libro:</p>
+            <div class="shared-code-display">
+              <span id="label-share-code">COD-1234</span>
+              <span id="btn-copy-share-code" class="shared-code-copy" title="Copiar Código">📋</span>
+            </div>
+          </div>
+
+          <!-- Danger Zone: Delete Book -->
+          <div class="options-group" style="border-color: rgba(239,68,68,0.2);">
+            <span class="options-group-title" style="color: #ef4444;">Zona Peligrosa</span>
+            <button id="btn-delete-book" class="btn btn-danger" style="width: 100%;">🗑️ Eliminar este libro</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Poems List (below the 3-column layout) -->
+      <div id="poems-list-panel" style="margin-top: 40px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 style="font-family: var(--font-poem); font-size: 1.4rem; font-weight: 400; color: var(--accent-color);">📜 Poemas del libro</h3>
+          <span id="poems-count-badge" style="font-size: 0.85rem; color: var(--text-secondary);">0 poemas</span>
+        </div>
+        <div id="poems-list-container">
+          <!-- Poem rows inserted dynamically here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERFACE 3: ADD POEM (Agregar Poema) -->
+    <section id="section-add-poem" class="app-section">
+      <div class="manage-header">
+        <a id="btn-cancel-poem" class="back-link">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver al Libro
+        </a>
+      </div>
+
+      <div class="form-card">
+        <h2 class="form-title">Escribe tu Poema</h2>
+        
+        <!-- Poem Text (Escribir primero para que la IA tenga contexto para el título) -->
+        <div class="form-group">
+          <label for="input-poem-body">Poema</label>
+          <textarea id="input-poem-body" class="form-input" placeholder="Escribe los versos aquí..." required></textarea>
+        </div>
+
+        <!-- Title of Poem -->
+        <div class="form-group">
+          <label for="input-poem-title">Título del poema</label>
+          <div class="form-group-row">
+            <input type="text" id="input-poem-title" class="form-input" placeholder="Escribe el título o genéralo con IA">
+            <button id="btn-generate-poem-title-ia" class="btn" title="La IA leerá tu poema y sugerirá un título ideal">
+              Generar título con IA
+            </button>
+          </div>
+        </div>
+
+        <!-- Author -->
+        <div class="form-group">
+          <label for="input-poem-author">Autor</label>
+          <input type="text" id="input-poem-author" class="form-input" placeholder="Tu nombre o pseudónimo..." required>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <button id="btn-cancel-poem-action" class="btn">Cancelar</button>
+          <button id="btn-save-poem-action" class="btn btn-primary">Subir Poema</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- INTERFACE: 3D BOOK LECTOR (MODAL OVERLAY) -->
+  <div id="reader-overlay" class="reader-overlay">
+    <button id="btn-close-reader" class="reader-close" title="Cerrar libro">×</button>
+    
+    <div class="reader-container">
+      <div class="book-3d-container">
+        <div class="book-3d" id="book-3d-pages">
+          <!-- Pages will be dynamically created here in JS -->
+        </div>
+      </div>
+
+      <div class="reader-navigation">
+        <button id="btn-prev-page" class="btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          Anterior
+        </button>
+        <span id="reader-page-indicator" class="page-indicator">Portada</span>
+        <button id="btn-next-page" class="btn">
+          Siguiente
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING CHAT WIDGET (Asistente de IA especializado) -->
+  <div id="chat-widget" class="chat-widget">
+    <div class="chat-window" id="chat-window">
+      <div class="chat-header">
+        <div class="chat-title-info">
+          <span style="font-size: 1.3rem;">✍️</span>
+          <div>
+            <div class="chat-header-title">Musa Poética</div>
+            <div class="chat-header-subtitle">Asistente de Poesía IA</div>
+          </div>
+        </div>
+        <button id="btn-close-chat" class="chat-close-btn">×</button>
+      </div>
+      
+      <div class="chat-messages" id="chat-messages-container">
+        <div class="chat-disclaimer">
+          Esta conversación es temporal y no guarda historial. Al cerrar o recargar la página, se borrará.
+        </div>
+        <div class="message-bubble assistant">
+          ¡Hola! Soy tu asistente de poesía. Puedo ayudarte a sugerir rimas, estructurar estrofas, pulir tus versos o inspirarte con nuevas metáforas. ¿En qué poema estamos trabajando hoy?
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <input type="text" id="input-chat-message" class="chat-input" placeholder="Escribe una pregunta poética...">
+        <button id="btn-send-chat-message" class="chat-send-btn" title="Enviar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+    
+    <button id="btn-toggle-chat" class="chat-bubble-toggle" title="Abrir Asistente Poético IA">
+      ✉️
+    </button>
+  </div>
+
+  <!-- MODAL: CREAR NUEVO LIBRO (LIBRARY FORM) -->
+  <div id="modal-create-book" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Crear Nuevo Libro de Poemas</h3>
+        <button id="btn-close-create-book-modal" class="modal-close">×</button>
+      </div>
+      <div class="form-group">
+        <label for="input-new-book-title">Título del Libro</label>
+        <input type="text" id="input-new-book-title" class="form-input" placeholder="Ej: Cantos del Atardecer (vacío para nombre automático)">
+      </div>
+      <div class="form-group">
+        <label for="input-new-book-cover-prompt">Generar Portada con IA (Opcional)</label>
+        <input type="text" id="input-new-book-cover-prompt" class="form-input" placeholder="Ej: un faro solitario frente a un mar de acuarela">
+      </div>
+      <div style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin: 10px 0;">ó</div>
+      <div class="form-group">
+        <label>Subir Portada desde Dispositivo (Opcional)</label>
+        <input type="file" id="input-new-book-cover-file" class="form-input" accept="image/*">
+      </div>
+      <div class="form-actions" style="margin-top: 20px; padding-top: 15px;">
+        <button id="btn-cancel-create-book" class="btn">Cancelar</button>
+        <button id="btn-submit-create-book" class="btn btn-primary">Crear Libro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR LIBRO COMPARTIDO -->
+  <div id="modal-join-shared" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Unirse a un Libro Compartido</h3>
+        <button id="btn-close-join-modal" class="modal-close">×</button>
+      </div>
+      <div class="setting-instructions">
+        Ingresa el código único del libro al que deseas unirte. Este libro se sincronizará en tiempo real con sus otros coautores.
+      </div>
+      <div class="form-group">
+        <label for="input-shared-code">Código de Invitación</label>
+        <input type="text" id="input-shared-code" class="form-input" placeholder="Ej: ABCDE-12345" style="text-transform: uppercase;">
+      </div>
+      <div class="form-actions" style="margin-top: 20px; padding-top: 15px;">
+        <button id="btn-cancel-join" class="btn">Cancelar</button>
+        <button id="btn-submit-join" class="btn btn-primary">Unirse al libro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURACIÓN (SETTINGS) -->
+  <div id="modal-settings" class="modal-overlay">
+    <div class="modal-card" style="max-width: 550px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Configuración de Servicios</h3>
+        <button id="btn-close-settings" class="modal-close">×</button>
+      </div>
+      
+      <!-- Gemini Key Section -->
+      <div style="margin-bottom: 25px;">
+        <h4 style="font-size: 0.95rem; color: var(--accent-color); margin-bottom: 10px;">🔑 Clave API de Google Gemini (Para funciones de IA)</h4>
+        <div class="setting-instructions">
+          Obtén tu clave de API gratuita en 1 minuto en <a href="https://aistudio.google.com/" target="_blank" class="setting-link">Google AI Studio</a>. La clave se guardará localmente en tu navegador de forma segura.
+        </div>
+        <div class="form-group">
+          <input type="password" id="input-settings-gemini-key" class="form-input" placeholder="Pega tu API Key de Gemini aquí...">
+        </div>
+      </div>
+
+      <!-- Firebase Section -->
+      <div style="margin-bottom: 20px;">
+        <h4 style="font-size: 0.95rem; color: var(--accent-color); margin-bottom: 10px;">🌐 Sincronización en la Nube (Firebase Firestore)</h4>
+        <div class="setting-instructions">
+          Para sincronizar tus libros con otros usuarios en tiempo real, crea un proyecto en <a href="https://console.firebase.google.com/" target="_blank" class="setting-link">Firebase Console</a>, habilita **Cloud Firestore** en modo de prueba e ingresa las credenciales de tu Web App aquí:
+        </div>
+        <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 0.75rem;">API Key</label>
+            <input type="text" id="fb-apiKey" class="form-input" style="font-size: 0.85rem;" placeholder="apiKey">
+          </div>
+          <div>
+            <label style="font-size: 0.75rem;">Project ID</label>
+            <input type="text" id="fb-projectId" class="form-input" style="font-size: 0.85rem;" placeholder="projectId">
+          </div>
+          <div>
+            <label style="font-size: 0.75rem;">Auth Domain</label>
+            <input type="text" id="fb-authDomain" class="form-input" style="font-size: 0.85rem;" placeholder="authDomain">
+          </div>
+          <div>
+            <label style="font-size: 0.75rem;">App ID</label>
+            <input type="text" id="fb-appId" class="form-input" style="font-size: 0.85rem;" placeholder="appId">
+          </div>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); text-align: right; margin-top: 5px;">
+          <a href="#" id="btn-clear-settings" style="color: #ef4444; text-decoration: none;">Restablecer a Modo Local</a>
+        </div>
+      </div>
+
+      <div class="form-actions" style="padding-top: 15px;">
+        <button id="btn-save-settings" class="btn btn-primary" style="width: 100%; justify-content: center;">Guardar y Aplicar Configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
